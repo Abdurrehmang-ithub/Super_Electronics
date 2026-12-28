@@ -41,6 +41,7 @@ import {
   resetStoredShopSettings,
 } from "@/lib/settings-storage";
 import { UsersAndPasswordsTab } from "@/components/settings/UsersAndPasswordsTab";
+import { BackupAndExportTab } from "@/components/settings/BackupAndExportTab";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<ShopSettingsState>(DEFAULT_SETTINGS);
@@ -56,7 +57,7 @@ export default function SettingsPage() {
   // Dialog States
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"general" | "invoicing" | "preview" | "users">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "invoicing" | "preview" | "users" | "backup">("general");
 
   const handleChange = (field: keyof ShopSettingsState, value: string) => {
     setSettings((prev) => ({ ...prev, [field]: value }));
@@ -236,10 +237,24 @@ export default function SettingsPage() {
         >
           Users &amp; Passwords (IDs)
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("backup")}
+          className={`pb-3 relative transition-colors ${
+            activeTab === "backup"
+              ? "text-blue-600 border-b-2 border-blue-600"
+              : "text-gray-500 hover:text-gray-900"
+          }`}
+        >
+          Backup &amp; Excel Export
+        </button>
       </div>
 
       {/* Tab 4: Users & Passwords */}
       {activeTab === "users" && <UsersAndPasswordsTab />}
+
+      {/* Tab 5: Backup & Excel Export */}
+      {activeTab === "backup" && <BackupAndExportTab />}
 
       {/* Tab 1: General & Store Identity */}
       {activeTab === "general" && (

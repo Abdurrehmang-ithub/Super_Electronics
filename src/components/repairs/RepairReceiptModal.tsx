@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { Printer, X, CheckCircle2, Wrench, Shield, Calendar, User, Phone, Tag, Building2, Clock, AlertTriangle } from "lucide-react";
 import { DetailedRepairJob } from "@/types";
 import { getStoredShopSettings, DEFAULT_SETTINGS } from "@/lib/settings-storage";
+import { printReceiptElement } from "@/lib/print-receipt";
 
 interface RepairReceiptModalProps {
   job: DetailedRepairJob | null;
@@ -36,7 +37,7 @@ export function RepairReceiptModal({
   if (!isOpen || !job) return null;
 
   const handlePrint = () => {
-    window.print();
+    printReceiptElement(printRef.current, `Repair-${job.ticket_number}`);
   };
 
   const formattedCreatedDate = new Date(job.created_at).toLocaleString("en-PK", {

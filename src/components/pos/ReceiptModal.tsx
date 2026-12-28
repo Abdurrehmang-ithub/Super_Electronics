@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { Printer, X, CheckCircle2, RotateCcw, Building2, Phone, Calendar, User, Tag } from "lucide-react";
 import { SaleInvoice } from "@/types";
 import { getStoredShopSettings, DEFAULT_SETTINGS } from "@/lib/settings-storage";
+import { printReceiptElement } from "@/lib/print-receipt";
 
 interface ReceiptModalProps {
   invoice: SaleInvoice | null;
@@ -30,7 +31,7 @@ export function ReceiptModal({ invoice, isOpen, onClose, onNewSale }: ReceiptMod
   if (!isOpen || !invoice) return null;
 
   const handlePrint = () => {
-    window.print();
+    printReceiptElement(receiptRef.current, `Invoice-${invoice.invoice_number}`);
   };
 
   const formattedDate = new Date(invoice.invoice_date).toLocaleString("en-PK", {
