@@ -13,6 +13,7 @@ import {
   HardDrive,
   RefreshCw,
   FolderOpen,
+  Lock,
 } from "lucide-react";
 import {
   getLocalProducts,
@@ -52,6 +53,22 @@ export function BackupAndExportTab() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [unlockPwd, setUnlockPwd] = useState("");
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  const handleUnlockBackup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const expected = getStoredShopSettings().adminSecurityPassword || "1234";
+    if (unlockPwd !== expected) {
+      setUnlockError("Admin password galat hai. Backup access karne ke liye sahi password daalein.");
+      return;
+    }
+    setIsUnlocked(true);
+    setUnlockPwd("");
+    setUnlockError(null);
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -283,6 +300,44 @@ export function BackupAndExportTab() {
     };
     reader.readAsText(file);
   };
+
+  if (!isUnlocked) {
+    return (
+      <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm max-w-md mx-auto my-6 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h3 className="text-base font-bold text-gray-900 mb-1">
+          Backup &amp; Export Locked
+        </h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Backup download, restore, ya Excel export karne ke liye <strong>Admin Security Password</strong> daalein.
+        </p>
+        <form onSubmit={handleUnlockBackup} className="space-y-3 text-left">
+          <input
+            type="password"
+            value={unlockPwd}
+            onChange={(e) => {
+              setUnlockPwd(e.target.value);
+              setUnlockError(null);
+            }}
+            placeholder="Enter Admin Password (default: 1234)"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            autoFocus
+          />
+          {unlockError && (
+            <p className="text-xs font-medium text-red-600">{unlockError}</p>
+          )}
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition"
+          >
+            Unlock Backup &amp; Export
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -18,6 +18,7 @@ import {
   FileText,
   Printer,
   Sparkles,
+  Lock,
 } from "lucide-react";
 import {
   Input,
@@ -57,6 +58,12 @@ export default function SettingsPage() {
   // Dialog States
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [resetPasswordInput, setResetPasswordInput] = useState("");
+  const [resetPasswordError, setResetPasswordError] = useState<string | null>(null);
+  const [currentAdminPwd, setCurrentAdminPwd] = useState("");
+  const [newAdminPwd, setNewAdminPwd] = useState("");
+  const [confirmAdminPwd, setConfirmAdminPwd] = useState("");
+  const [adminPwdFeedback, setAdminPwdFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"general" | "invoicing" | "preview" | "users" | "backup">("general");
 
   const handleChange = (field: keyof ShopSettingsState, value: string) => {
@@ -73,11 +80,44 @@ export default function SettingsPage() {
   };
 
   const handleConfirmReset = () => {
+    const expected = settings.adminSecurityPassword || "1234";
+    if (resetPasswordInput !== expected) {
+      setResetPasswordError("Admin password galat hai. Reset karne ke liye sahi password daalein.");
+      return;
+    }
     const reset = resetStoredShopSettings();
     setSettings(reset);
     setHasUnsavedChanges(false);
     setIsResetDialogOpen(false);
+    setResetPasswordInput("");
+    setResetPasswordError(null);
     setLastSavedTime(null);
+  };
+
+  const handleUpdateAdminPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    const expected = settings.adminSecurityPassword || "1234";
+    if (currentAdminPwd !== expected) {
+      setAdminPwdFeedback({ type: "error", text: "Mojooda (Current) Admin Password galat hai." });
+      return;
+    }
+    if (newAdminPwd.trim().length < 4) {
+      setAdminPwdFeedback({ type: "error", text: "Naya password kam az kam 4 characters ka hona chahiye." });
+      return;
+    }
+    if (newAdminPwd !== confirmAdminPwd) {
+      setAdminPwdFeedback({ type: "error", text: "Naya password aur Confirm password match nahi kar rahe." });
+      return;
+    }
+    const updated = saveStoredShopSettings({
+      ...settings,
+      adminSecurityPassword: newAdminPwd,
+    });
+    setSettings(updated);
+    setCurrentAdminPwd("");
+    setNewAdminPwd("");
+    setConfirmAdminPwd("");
+    setAdminPwdFeedback({ type: "success", text: "Admin Security Password kamyabi se update ho gaya!" });
   };
 
   const samplePrefixes = [
@@ -630,17 +670,121 @@ export default function SettingsPage() {
         }
       />
 
-      {/* Confirmation Dialog: Reset Defaults */}
-      <ConfirmDialog
-        isOpen={isResetDialogOpen}
-        onClose={() => setIsResetDialogOpen(false)}
-        onConfirm={handleConfirmReset}
-        title="Reset All Settings to Factory Defaults?"
-        variant="danger"
-        confirmText="Reset to Defaults"
-        cancelText="Cancel"
-        description="All custom shop settings, phone number, address, and invoice sequences will be reset to Super Electronic default values."
-      />
+      {/* Password-Protected Reset Dialog */}
+      {isResetDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-gray-200">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <Lock className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-gray-900">
+                Reset All Settings to Factory Defaults?
+              </h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-4">
+              All custom shop settings, phone number, address, and invoice sequences will be reset.
+              Reset karne ke liye <strong>Admin Security Password</strong> daalein.
+            </p>
+            <div className="mb-4">
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Admin Security Password
+              </label>
+              <Input
+                type="password"
+                value={resetPasswordInput}
+                onChange={(e) => {
+                  setResetPasswordInput(e.target.value);
+                  setResetPasswordError(null);
+                }}
+                placeholder="Enter Admin Password (default: 1234)"
+                autoFocus
+              />
+              {resetPasswordError && (
+                <p className="mt-1.5 text-xs font-medium text-red-600">{resetPasswordError}</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsResetDialogOpen(false);
+                  setResetPasswordInput("");
+                  setResetPasswordError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button variant="danger" size="sm" onClick={handleConfirmReset}>
+                Reset to Defaults
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Security Password Setting Card (Visible in General Tab) */}
+      {activeTab === "general" && (
+        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">
+                Admin Security Password (Reset &amp; Backup Protection)
+              </h3>
+              <p className="text-xs text-gray-500">
+                Yeh password Settings Reset aur Backup &amp; Export ko lock karne ke liye use hota hai (Default: 1234).
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleUpdateAdminPassword} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Current Password</label>
+              <Input
+                type="password"
+                value={currentAdminPwd}
+                onChange={(e) => setCurrentAdminPwd(e.target.value)}
+                placeholder="Current password"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">New Password</label>
+              <Input
+                type="password"
+                value={newAdminPwd}
+                onChange={(e) => setNewAdminPwd(e.target.value)}
+                placeholder="Min 4 characters"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Confirm New Password</label>
+              <Input
+                type="password"
+                value={confirmAdminPwd}
+                onChange={(e) => setConfirmAdminPwd(e.target.value)}
+                placeholder="Confirm password"
+              />
+            </div>
+            <Button type="submit" variant="primary" size="sm">
+              Update Password
+            </Button>
+          </form>
+
+          {adminPwdFeedback && (
+            <p
+              className={`mt-2.5 text-xs font-medium ${
+                adminPwdFeedback.type === "success" ? "text-emerald-600" : "text-red-600"
+              }`}
+            >
+              {adminPwdFeedback.text}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -38,6 +38,7 @@
   "build": {
     "appId": "com.superelectronic.pos",
     "productName": "Super Electronic POS",
+    "afterPack": "electron/afterPack.js",
     "directories": {
       "output": "dist"
     },
@@ -48,15 +49,24 @@
     "extraResources": [
       {
         "from": ".next/standalone",
-        "to": "standalone"
+        "to": "standalone",
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": ".next/static",
-        "to": "standalone/.next/static"
+        "to": "standalone/.next/static",
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "public",
-        "to": "standalone/public"
+        "to": "standalone/public",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "win": {

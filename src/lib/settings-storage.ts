@@ -10,6 +10,7 @@ export interface ShopSettingsState {
   repairPrefix: string;
   quotationPrefix: string;
   receiptFooter: string;
+  adminSecurityPassword: string;
 }
 
 export const DEFAULT_SETTINGS: ShopSettingsState = {
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: ShopSettingsState = {
   quotationPrefix: "SE-QT-",
   receiptFooter:
     "Thank you for shopping at Super Electronic! Keep this receipt for warranty claims. Electronics items must be checked before leaving counter.",
+  adminSecurityPassword: "1234",
 };
 
 const LOCAL_STORAGE_SETTINGS_KEY = "super_electronic_settings_v1";
